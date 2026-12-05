@@ -4,6 +4,8 @@ services:
     container_name: macos
     environment:
       VERSION: "15"
+      RAM_SIZE: "64G"
+      CPU_CORES: "4"
     devices:
       - /dev/kvm
       - /dev/net/tun
