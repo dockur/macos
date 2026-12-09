@@ -24,8 +24,8 @@ cd /run
 . download.sh   # Load functions
 . image.sh      # Prepare image
 . install.sh    # Run installation
-. disk.sh       # Initialize disks
 . display.sh    # Initialize graphics
+. disk.sh       # Initialize disks
 . audio.sh      # Initialize audio
 . network.sh    # Initialize network
 . boot.sh       # Configure boot
@@ -38,7 +38,7 @@ cd /run
 
 trap - ERR
 
-cmd=(qemu-system-x86_64)
+cmd=("${QEMU_BIN:-qemu-system-x86_64}")
 version=$("${cmd[@]}" --version | awk 'NR==1 { print $4 }')
 info "Booting ${APP}${BOOT_DESC} using QEMU v$version..." && echo
 

@@ -358,6 +358,57 @@ addVmHideKext() {
   return 0
 }
 
+reimsKextsSource() {
+
+  echo "/opt/reims-vgpu/guest/prebuilt"
+  return 0
+}
+
+addReimsKexts() {
+
+  enabled "$GPU" || return 0
+
+  local name
+  local source kexts="$EFI_DIR/OC/Kexts"
+  local add="/plist/dict/key[.='Kernel']/following-sibling::dict[1]/key[.='Add']/following-sibling::array[1]"
+
+  source=$(reimsKextsSource)
+
+  # Reims vGPU's drivers for its device, after the others, in the order OpenCore
+  # must load them, on macOS 11 and later (Darwin 20).
+  for name in Graft ReimsGraphics RgfxGate; do
+
+    if [ ! -s "$source/$name.kext/Contents/MacOS/$name" ]; then
+      error "Could not find the Reims vGPU driver \"$source/$name.kext\"." && exit 12
+    fi
+
+    cp -a "$source/$name.kext" "$kexts/"
+
+    xmlstarlet ed -P -L \
+      -s "$add" -t elem -n dict \
+      -s "$add/dict[last()]" -t elem -n key -v Arch \
+      -s "$add/dict[last()]" -t elem -n string -v x86_64 \
+      -s "$add/dict[last()]" -t elem -n key -v BundlePath \
+      -s "$add/dict[last()]" -t elem -n string -v "$name.kext" \
+      -s "$add/dict[last()]" -t elem -n key -v Comment \
+      -s "$add/dict[last()]" -t elem -n string -v "Reims vGPU" \
+      -s "$add/dict[last()]" -t elem -n key -v Enabled \
+      -s "$add/dict[last()]" -t elem -n true \
+      -s "$add/dict[last()]" -t elem -n key -v ExecutablePath \
+      -s "$add/dict[last()]" -t elem -n string -v "Contents/MacOS/$name" \
+      -s "$add/dict[last()]" -t elem -n key -v MaxKernel \
+      -s "$add/dict[last()]" -t elem -n string -v "" \
+      -s "$add/dict[last()]" -t elem -n key -v MinKernel \
+      -s "$add/dict[last()]" -t elem -n string -v "20.0.0" \
+      -s "$add/dict[last()]" -t elem -n key -v PlistPath \
+      -s "$add/dict[last()]" -t elem -n string -v "Contents/Info.plist" \
+      "$CFG"
+
+  done
+
+  return 0
+}
+
 buildOpenCoreImage() {
 
   local size_mb=256
@@ -437,7 +488,7 @@ printMachineDetails() {
 
 openCoreSignature() {
 
-  local opencore template config vmhide source
+  local opencore template config vmhide source reims="none"
   local plist="/assets/config.plist"
 
   [ -f "/custom.plist" ] && plist="/custom.plist"
@@ -447,6 +498,10 @@ openCoreSignature() {
   template=$(sha256sum /opencore.iso | awk '{print $1}') || return 1
   config=$(sha256sum "$plist" | awk '{print $1}') || return 1
   vmhide=$(sha256sum /vmh.zip | awk '{print $1}') || return 1
+
+  if enabled "$GPU"; then
+    reims=$(find "$(reimsKextsSource)" -type f -exec sha256sum {} + | sort | sha256sum | awk '{print $1}') || return 1
+  fi
 
   # Hash every generated setting and source file that changes OpenCore contents;
   # an unchanged signature allows the persistent boot image to be reused safely.
@@ -464,6 +519,7 @@ openCoreSignature() {
     echo "DEBUG=$OPENCORE_DEBUG"
     echo "PLIST=$config"
     echo "VMHIDE=$vmhide"
+    echo "REIMS=$reims"
   } | sha256sum | awk '{print $1}'
 
   return 0
@@ -505,6 +561,7 @@ prepareOpenCoreImage() {
   checkGeneratedIdentity
   checkOpenCoreConfig
   addVmHideKext
+  addReimsKexts
   checkOpenCoreFiles
   buildOpenCoreImage
   checkOpenCoreImage
