@@ -199,13 +199,6 @@ devices:
   - /dev/udmabuf
 ```
 
-Reims vGPU runs the Metal work of macOS on your host's GPU, through the GPU's Vulkan driver. It needs:
-
-- Linux 7.2 or later on the host. Older kernels can hand an AMD GPU the wrong pages of the guest's memory, so on one the container stops and says so.
-- `/dev/udmabuf` on the host, through which the guest's memory reaches the GPU. If your host has none, load it with `sudo modprobe udmabuf`. Without it in the devices list, the container stops and says so.
-- A GPU whose Vulkan driver offers Vulkan 1.3 and the features Reims vGPU uses. If yours does not, QEMU stops when it starts. Software rendering does not count: if the container can't see a GPU, it stops and says so.
-- macOS 14, the version tested with this image so far.
-
 For NVIDIA GPUs, the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) must be installed on the host and the GPU must be exposed to the container:
 
 ```yaml
