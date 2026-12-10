@@ -374,6 +374,11 @@ addReimsKexts() {
 
   source=$(reimsKextsSource)
 
+  # WhateverGreen has nothing to do for the Reims vGPU device, and with it loaded
+  # beside the device's drivers, macOS could fail to power off after shutting down.
+  local weg="$add/dict[key[.='BundlePath']/following-sibling::*[1][.='WhateverGreen.kext']]"
+  xmlstarlet ed -P -L -r "$weg/key[.='Enabled']/following-sibling::*[1]" -v false "$CFG"
+
   # Reims vGPU's drivers for its device, after the others, in the order OpenCore
   # must load them, on macOS 11 and later (Darwin 20).
   for name in Graft ReimsGraphics RgfxGate; do
