@@ -149,6 +149,17 @@ find_startosinstall() {
   return 1
 }
 
+# Recovery has no cmp (nor shasum), so files are compared by their MD5 digests.
+same_file() {
+
+  local first second
+
+  first=$(/sbin/md5 -q "$1" 2>/dev/null) || return 1
+  second=$(/sbin/md5 -q "$2" 2>/dev/null) || return 1
+
+  [ -n "$first" ] && [ "$first" = "$second" ]
+}
+
 install_bootstrap() {
 
   local support_dir="$TARGET_VOLUME/Library/Application Support/macos-unattended"
@@ -189,10 +200,10 @@ install_bootstrap() {
     return 1
   fi
 
-  if ! /usr/bin/cmp -s "$ADMIN_PACKAGE" "$staged_admin" ||
-     ! /usr/bin/cmp -s "$FIRSTBOOT_SCRIPT" "$staged_script" ||
-     ! /usr/bin/cmp -s "$FIRSTBOOT_PLIST" "$staged_plist"; then
-    echo "[log] ERROR: staged first-boot files failed byte-for-byte validation"
+  if ! same_file "$ADMIN_PACKAGE" "$staged_admin" ||
+     ! same_file "$FIRSTBOOT_SCRIPT" "$staged_script" ||
+     ! same_file "$FIRSTBOOT_PLIST" "$staged_plist"; then
+    echo "[log] ERROR: staged first-boot files differ from their sources"
     return 1
   fi
 

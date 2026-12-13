@@ -189,13 +189,14 @@ kubectl apply -f https://raw.githubusercontent.com/dockur/macos/refs/heads/maste
 
 ### How do I enable GPU acceleration?
 
-To enable [Reims vGPU](https://github.com/steelbrain/reims-vgpu) hardware-accelerated graphics using an Intel or AMD GPU, add the following lines to your compose file:
+To give macOS a GPU through [Reims vGPU](https://github.com/steelbrain/reims-vgpu), add the following lines to your compose file:
 
 ```yaml
 environment:
   GPU: "Y"
 devices:
   - /dev/dri
+  - /dev/udmabuf
 ```
 
 For NVIDIA GPUs, the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) must be installed on the host and the GPU must be exposed to the container:
@@ -204,7 +205,8 @@ For NVIDIA GPUs, the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacent
 environment:
   GPU: "Y"
   NVIDIA_DRIVER_CAPABILITIES: "all"
-
+devices:
+  - /dev/udmabuf
 deploy:
   resources:
     reservations:
@@ -215,7 +217,7 @@ deploy:
             - gpu
 ```
 
-Reims vGPU uses macOS's built-in `AppleParavirtGPU` driver and translates Metal graphics commands to Vulkan on the Linux host, so no additional graphics driver needs to be installed inside macOS.
+The container adds Reims vGPU's own macOS drivers to the OpenCore boot disk it builds, so there is nothing to install inside macOS.
 
 ### How do I share files with the host?
 
